@@ -1,0 +1,223 @@
+# prompt_source: sharegpt (any length) or alpaca (short prompts).
+# sentinel_repeat: run the first configuration again at the end to check for drift.
+# per_step_gpu_metrics: also record an NVML reading after every decode step.
+
+default_model_name: "Qwen2.5-0.5B-Instruct"
+
+prompt_length_sweep:
+  type: prompt_length_sweep
+  sentinel_repeat: true
+  description: "Vary prompt length"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_lengths: [32, 128, 512, 1024]
+  max_new_tokens: 32
+  runs_per_config: 20
+  warmup_runs: 3
+
+generation_length_sweep:
+  type: decode_length_sweep
+  sentinel_repeat: true
+  description: "Vary generation length"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "alpaca"
+  prompt_length: 128
+  max_new_tokens_list: [16, 64, 256]
+  runs_per_config: 20
+  warmup_runs: 3
+
+batch_sweep:
+  type: batch_sweep
+  sentinel_repeat: true
+  description: "Vary batch size"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_length: 128
+  max_new_tokens: 64
+  batch_sizes: [1, 2, 4, 8]
+  runs_per_config: 20
+  warmup_runs: 3
+
+mode_sweep:
+  type: mode_sweep
+  sentinel_repeat: true
+  description: "Compare devices and precisions"
+  device: "cuda"
+  prompt_source: "sharegpt"
+  prompt_length: 256
+  max_new_tokens: 64
+  runs_per_config: 20
+  warmup_runs: 3
+  modes:
+    - name: "gpu_fp16"
+      device: "cuda"
+      quantization: "fp16"
+    - name: "gpu_fp32"
+      device: "cuda"
+      quantization: "fp32"
+    - name: "gpu_4bit"
+      device: "cuda"
+      quantization: "4bit"
+    - name: "cpu_fp32"
+      device: "cpu"
+      quantization: "fp32"
+
+# Needs a context length of at least 4096, so not TinyLlama or OPT.
+code_completion_sweep:
+  type: prompt_length_sweep
+  sentinel_repeat: true
+  description: "Long prompts, short outputs"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_lengths: [1024, 2048, 4096]
+  max_new_tokens: 16
+  runs_per_config: 20
+  warmup_runs: 3
+
+# OPT-1.3B uses multi-head attention; the other models use grouped-query attention.
+opt_prompt_sweep:
+  type: prompt_length_sweep
+  sentinel_repeat: true
+  description: "Vary prompt length, multi-head attention model"
+  model_name: "opt-1.3b"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_lengths: [32, 128, 512, 1024]
+  max_new_tokens: 32
+  runs_per_config: 20
+  warmup_runs: 3
+
+opt_decode_sweep:
+  type: decode_length_sweep
+  sentinel_repeat: true
+  description: "Vary generation length, multi-head attention model"
+  model_name: "opt-1.3b"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "alpaca"
+  prompt_length: 128
+  max_new_tokens_list: [16, 64, 256]
+  runs_per_config: 20
+  warmup_runs: 3
+
+opt_batch_sweep:
+  type: batch_sweep
+  sentinel_repeat: true
+  description: "Vary batch size, multi-head attention model"
+  model_name: "opt-1.3b"
+  device: "cuda"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_length: 128
+  max_new_tokens: 64
+  batch_sizes: [1, 2, 4, 8]
+  runs_per_config: 20
+  warmup_runs: 3
+
+# The vLLM memory settings fit a 4 GB GPU. Run with run_vllm_scenario.py.
+vllm_batch_sweep:
+  type: vllm_batch_sweep
+  sentinel_repeat: true
+  description: "Vary batch size with vLLM"
+  prompt_source: "sharegpt"
+  prompt_length: 128
+  max_new_tokens: 64
+  batch_sizes: [1, 2, 4, 8]
+  runs_per_config: 20
+  warmup_runs: 3
+  gpu_memory_utilization: 0.85
+  max_num_batched_tokens: 512
+  max_model_len: 512
+
+vllm_prompt_sweep:
+  type: vllm_prompt_length_sweep
+  sentinel_repeat: true
+  description: "Vary prompt length with vLLM"
+  prompt_source: "sharegpt"
+  prompt_lengths: [32, 128, 512, 1024]
+  max_new_tokens: 32
+  runs_per_config: 20
+  warmup_runs: 3
+  gpu_memory_utilization: 0.90
+  max_num_batched_tokens: 512
+  max_model_len: 1088
+
+# Mac scenarios use full Hub IDs.
+mac_mps_prompt_sweep:
+  type: prompt_length_sweep
+  sentinel_repeat: true
+  description: "Vary prompt length on MPS"
+  model_name: "Qwen/Qwen2.5-0.5B-Instruct"
+  device: "mps"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_lengths: [32, 128, 512, 1024]
+  max_new_tokens: 32
+  runs_per_config: 20
+  warmup_runs: 3
+
+mac_mps_decode_sweep:
+  type: decode_length_sweep
+  sentinel_repeat: true
+  description: "Vary generation length on MPS"
+  model_name: "Qwen/Qwen2.5-0.5B-Instruct"
+  device: "mps"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_length: 128
+  max_new_tokens_list: [16, 64, 256]
+  runs_per_config: 20
+  warmup_runs: 3
+
+mac_mps_batch_sweep:
+  type: batch_sweep
+  sentinel_repeat: true
+  description: "Vary batch size on MPS"
+  model_name: "Qwen/Qwen2.5-0.5B-Instruct"
+  device: "mps"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_length: 128
+  max_new_tokens: 64
+  batch_sizes: [1, 2, 4, 8]
+  runs_per_config: 20
+  warmup_runs: 3
+
+mac_mps_mode_sweep:
+  type: mode_sweep
+  sentinel_repeat: true
+  description: "Compare devices and precisions on a Mac"
+  model_name: "Qwen/Qwen2.5-0.5B-Instruct"
+  prompt_source: "sharegpt"
+  prompt_length: 256
+  max_new_tokens: 64
+  runs_per_config: 20
+  warmup_runs: 3
+  modes:
+    - name: "mps_fp16"
+      device: "mps"
+      quantization: "fp16"
+    - name: "mps_fp32"
+      device: "mps"
+      quantization: "fp32"
+    - name: "cpu_fp32"
+      device: "cpu"
+      quantization: "fp32"
+
+mac_mps_code_completion_sweep:
+  type: prompt_length_sweep
+  sentinel_repeat: true
+  description: "Long prompts, short outputs on MPS"
+  model_name: "Qwen/Qwen2.5-0.5B-Instruct"
+  device: "mps"
+  quantization: "fp16"
+  prompt_source: "sharegpt"
+  prompt_lengths: [1024, 2048, 4096]
+  max_new_tokens: 16
+  runs_per_config: 20
+  warmup_runs: 3

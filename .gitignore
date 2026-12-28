@@ -1,0 +1,11 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+results/
+models/
+*.gguf
+*.log
+phone_prompts.json
+.DS_Store
